@@ -1,0 +1,27 @@
+/**app.wxss**/
+page {
+  background-color: #F8F8F8;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* 全局重置 */
+view, text, button {
+  box-sizing: border-box;
+}
+
+/* 全局按钮样式 */
+button {
+  outline: none;
+}
+
+button::after {
+  border: none;
+}
+
+/* 禁止长按选中 */
+/* * {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+} */

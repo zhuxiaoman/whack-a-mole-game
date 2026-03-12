@@ -1,0 +1,267 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <!-- 游戏标题 -->
+  <view class="header">
+    <text class="title">🎮 欢乐打地鼠 🎮</text>
+    <view class="subtitle" wx:if="{{!gameStarted}}">测试你的反应速度！</view>
+  </view>
+
+  <!-- 游戏信息栏 -->
+  <view class="info-bar">
+    <view class="info-section">
+      <view class="info-icon">🎯</view>
+      <text class="info-label">得分</text>
+      <text class="score">{{score}}</text>
+    </view>
+    <view class="info-section">
+      <view class="info-icon">⏰</view>
+      <text class="info-label">时间</text>
+      <text class="time {{timeLeft <= 10 ? 'warning' : ''}}">{{timeLeft}}s</text>
+    </view>
+    <view class="info-section">
+      <view class="info-icon">⭐</view>
+      <text class="info-label">等级</text>
+      <text class="level">{{level}}</text>
+    </view>
+    <view class="info-section">
+      <view class="info-icon">🔥</view>
+      <text class="info-label">连击</text>
+      <text class="combo {{combo > 0 ? 'active' : ''}}">{{combo}}</text>
+    </view>
+  </view>
+
+  <!-- 连击提示 -->
+  <view class="combo-banner {{combo > 0 ? 'show' : ''}}" wx:if="{{combo >= 3}}">
+    <text class="combo-text">{{combo}}连击！</text>
+    <text class="combo-bonus">+{{comboBonus}}分加成</text>
+  </view>
+
+  <!-- 击中特效 -->
+  <view class="hit-effects">
+    <view class="hit-effect {{showHitEffect ? 'show' : ''}}" style="left: {{hitEffectX}}px; top: {{hitEffectY}}px;">
+      <text class="hit-text">+{{lastHitScore}}</text>
+    </view>
+  </view>
+
+  <!-- 难度选择 -->
+  <view class="difficulty-selector" wx:if="{{!gameStarted}}">
+    <text class="difficulty-title">🎚️ 选择难度</text>
+    <view class="difficulty-buttons">
+      <view class="difficulty-btn {{selectedDifficulty === 'easy' ? 'selected' : ''}}"
+            bindtap="selectDifficulty" data-difficulty="easy">
+        <text class="btn-icon">🌱</text>
+        <text class="btn-text">简单</text>
+        <text class="btn-desc">新手友好</text>
+      </view>
+      <view class="difficulty-btn {{selectedDifficulty === 'normal' ? 'selected' : ''}}"
+            bindtap="selectDifficulty" data-difficulty="normal">
+        <text class="btn-icon">🎯</text>
+        <text class="btn-text">普通</text>
+        <text class="btn-desc">经典模式</text>
+      </view>
+      <view class="difficulty-btn {{selectedDifficulty === 'hard' ? 'selected' : ''}}"
+            bindtap="selectDifficulty" data-difficulty="hard">
+        <text class="btn-icon">🔥</text>
+        <text class="btn-text">困难</text>
+        <text class="btn-desc">挑战极限</text>
+      </view>
+      <view class="difficulty-btn {{selectedDifficulty === 'extreme' ? 'selected' : ''}}"
+            bindtap="selectDifficulty" data-difficulty="extreme">
+        <text class="btn-icon">💀</text>
+        <text class="btn-text">地狱</text>
+        <text class="btn-desc">神级挑战</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 游戏统计 -->
+  <view class="stats-panel" wx:if="{{!gameStarted}}">
+    <text class="stats-title">📊 游戏统计</text>
+    <view class="stats-grid">
+      <view class="stat-item">
+        <text class="stat-value">{{totalGames}}</text>
+        <text class="stat-label">总局数</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-value">{{highScore}}</text>
+        <text class="stat-label">最高分</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-value">{{totalHits}}</text>
+        <text class="stat-label">总击中</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-value">{{maxCombo}}</text>
+        <text class="stat-label">最高连击</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 游戏控制按钮 -->
+  <view class="control-buttons">
+    <button class="start-btn" bindtap="startGame" wx:if="{{!gameStarted && gameReady}}">
+      <text class="btn-icon">▶️</text>
+      <text>开始游戏</text>
+    </button>
+    <button class="pause-btn" bindtap="pauseGame" wx:if="{{gameStarted && !gamePaused}}">
+      <text class="btn-icon">⏸️</text>
+      <text>暂停</text>
+    </button>
+    <button class="resume-btn" bindtap="resumeGame" wx:if="{{gamePaused}}">
+      <text class="btn-icon">▶️</text>
+      <text>继续</text>
+    </button>
+    <button class="reset-btn" bindtap="resetGame">
+      <text class="btn-icon">🔄</text>
+      <text>重新开始</text>
+    </button>
+  </view>
+
+  <!-- 游戏区域 -->
+  <view class="game-area">
+    <view class="grass-bg"></view>
+    <view class="hole-container">
+      <!-- 第一行 -->
+      <view class="hole-row">
+        <view class="hole {{holes[0].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="0">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[0].isVisible ? 'visible' : ''}} {{holes[0].hit ? 'hit' : ''}} {{holes[0].moleType}}">
+            <text class="mole-emoji">{{holes[0].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[0].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[1].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="1">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[1].isVisible ? 'visible' : ''}} {{holes[1].hit ? 'hit' : ''}} {{holes[1].moleType}}">
+            <text class="mole-emoji">{{holes[1].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[1].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[2].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="2">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[2].isVisible ? 'visible' : ''}} {{holes[2].hit ? 'hit' : ''}} {{holes[2].moleType}}">
+            <text class="mole-emoji">{{holes[2].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[2].isVisible ? 'visible' : ''}}"></view>
+        </view>
+      </view>
+      <!-- 第二行 -->
+      <view class="hole-row">
+        <view class="hole {{holes[3].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="3">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[3].isVisible ? 'visible' : ''}} {{holes[3].hit ? 'hit' : ''}} {{holes[3].moleType}}">
+            <text class="mole-emoji">{{holes[3].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[3].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[4].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="4">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[4].isVisible ? 'visible' : ''}} {{holes[4].hit ? 'hit' : ''}} {{holes[4].moleType}}">
+            <text class="mole-emoji">{{holes[4].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[4].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[5].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="5">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[5].isVisible ? 'visible' : ''}} {{holes[5].hit ? 'hit' : ''}} {{holes[5].moleType}}">
+            <text class="mole-emoji">{{holes[5].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[5].isVisible ? 'visible' : ''}}"></view>
+        </view>
+      </view>
+      <!-- 第三行 -->
+      <view class="hole-row">
+        <view class="hole {{holes[6].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="6">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[6].isVisible ? 'visible' : ''}} {{holes[6].hit ? 'hit' : ''}} {{holes[6].moleType}}">
+            <text class="mole-emoji">{{holes[6].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[6].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[7].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="7">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[7].isVisible ? 'visible' : ''}} {{holes[7].hit ? 'hit' : ''}} {{holes[7].moleType}}">
+            <text class="mole-emoji">{{holes[7].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[7].isVisible ? 'visible' : ''}}"></view>
+        </view>
+        <view class="hole {{holes[8].moleType === 'golden' ? 'golden-glow' : ''}}" bindtap="hitMole" data-index="8">
+          <view class="hole-inner"></view>
+          <view class="mole {{holes[8].isVisible ? 'visible' : ''}} {{holes[8].hit ? 'hit' : ''}} {{holes[8].moleType}}">
+            <text class="mole-emoji">{{holes[8].moleType === 'golden' ? '👑' : '🐹'}}</text>
+          </view>
+          <view class="mole-shadow {{holes[8].isVisible ? 'visible' : ''}}"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部装饰 -->
+  <view class="footer-decoration">
+    <text class="deco-emoji">🌸</text>
+    <text class="deco-emoji">🌻</text>
+    <text class="deco-emoji">🌷</text>
+  </view>
+
+  <!-- 游戏结束弹窗 -->
+  <view class="game-over-modal {{gameOver ? 'show' : ''}}">
+    <view class="modal-content">
+      <view class="modal-header">
+        <text class="modal-emoji">🎉</text>
+        <text class="modal-title">游戏结束</text>
+      </view>
+      <view class="modal-body">
+        <view class="result-item">
+          <text class="result-label">最终得分</text>
+          <text class="result-value score-value">{{finalScore}}</text>
+        </view>
+        <view class="result-grid">
+          <view class="result-small">
+            <text class="result-small-label">等级</text>
+            <text class="result-small-value">{{finalLevel}}</text>
+          </view>
+          <view class="result-small">
+            <text class="result-small-label">击中</text>
+            <text class="result-small-value">{{hits}}</text>
+          </view>
+          <view class="result-small">
+            <text class="result-small-label">连击</text>
+            <text class="result-small-value">{{maxComboReached}}</text>
+          </view>
+        </view>
+        <view class="achievement-section" wx:if="{{achievements.length > 0}}">
+          <text class="achievement-title">🏆 解锁成就</text>
+          <view class="achievement-list">
+            <view class="achievement-item" wx:for="{{achievements}}" wx:key="index">
+              <text class="achievement-icon">{{item.icon}}</text>
+              <text class="achievement-name">{{item.name}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="new-record" wx:if="{{isNewRecord}}">
+          <text class="record-icon">🏅</text>
+          <text class="record-text">新纪录！</text>
+        </view>
+      </view>
+      <view class="modal-footer">
+        <button class="restart-btn" bindtap="resetGame">
+          <text class="btn-icon">🔄</text>
+          <text>再玩一次</text>
+        </button>
+        <button class="share-btn" open-type="share">
+          <text class="btn-icon">📤</text>
+          <text>分享成绩</text>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 暂停提示 -->
+  <view class="pause-overlay {{gamePaused && gameStarted ? 'show' : ''}}">
+    <view class="pause-content">
+      <text class="pause-emoji">⏸️</text>
+      <text class="pause-text">游戏已暂停</text>
+      <button class="resume-large-btn" bindtap="resumeGame">继续游戏</button>
+    </view>
+  </view>
+</view>
